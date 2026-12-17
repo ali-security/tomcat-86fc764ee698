@@ -154,7 +154,11 @@ public class Http2AsyncUpgradeHandler extends Http2UpgradeHandler {
         // order.
         synchronized (sendResetLock) {
             if (state != null) {
+                boolean active = state.isActive();
                 state.sendReset();
+                if (active) {
+                    decrementActiveRemoteStreamCount(getStream(se.getStreamId()));
+                }
             }
 
             socketWrapper.write(BlockingMode.SEMI_BLOCK, protocol.getWriteTimeout(),
@@ -235,7 +239,7 @@ public class Http2AsyncUpgradeHandler extends Http2UpgradeHandler {
             header[4] = FLAG_END_OF_STREAM;
             stream.sentEndOfStream();
             if (!stream.isActive()) {
-                setConnectionTimeoutForStreamCount(activeRemoteStreamCount.decrementAndGet());
+                decrementActiveRemoteStreamCount(stream);
             }
         }
         if (writable) {
@@ -358,7 +362,7 @@ public class Http2AsyncUpgradeHandler extends Http2UpgradeHandler {
                 header[4] = FLAG_END_OF_STREAM;
                 sendfile.stream.sentEndOfStream();
                 if (!sendfile.stream.isActive()) {
-                    setConnectionTimeoutForStreamCount(activeRemoteStreamCount.decrementAndGet());
+                    decrementActiveRemoteStreamCount(sendfile.stream);
                 }
             }
             if (writable) {
@@ -438,7 +442,7 @@ public class Http2AsyncUpgradeHandler extends Http2UpgradeHandler {
                     header[4] = FLAG_END_OF_STREAM;
                     sendfile.stream.sentEndOfStream();
                     if (!sendfile.stream.isActive()) {
-                        setConnectionTimeoutForStreamCount(activeRemoteStreamCount.decrementAndGet());
+                        decrementActiveRemoteStreamCount(sendfile.stream);
                     }
                 }
                 if (writable) {
